@@ -165,6 +165,7 @@ export function DashboardWorkspace({ panel = "chat" }: { panel?: "chat" | "profi
 
   const selectedConv = conversations.find((c) => c.id === selectedId) ?? null;
   const totalUnread = conversations.reduce((sum, c) => sum + (c.unread_count ?? 0), 0);
+  const unreadChats = conversations.filter((c) => (c.unread_count ?? 0) > 0).length;
   const readChats = conversations.filter((c) => (c.unread_count ?? 0) === 0).length;
   const needsAdvisorCount = conversations.filter((c) => c.needs_advisor).length;
   const loadingMsgs = Boolean(selectedId) && loadedMsgConvId !== selectedId;
@@ -682,26 +683,6 @@ export function DashboardWorkspace({ panel = "chat" }: { panel?: "chat" | "profi
             </div>
           </Link>
           <div className="flex items-center gap-1 text-[#667781] shrink-0">
-            <button
-              type="button"
-              onClick={() =>
-                setReadFilter((current) =>
-                  current === "all" ? "unread" : current === "unread" ? "read" : "all"
-                )
-              }
-              className={`text-[10px] sm:text-xs px-1.5 sm:px-2 py-1 rounded-full font-semibold ${
-                readFilter === "read"
-                  ? "bg-[#111b21] text-white"
-                  : readFilter === "unread"
-                    ? "bg-[#128c7e] text-white"
-                    : totalUnread > 0
-                      ? "bg-[#25d366] text-white"
-                      : "bg-white text-[#667781]"
-              }`}
-              title="Cambia entre todos, sin leer y ya leídos"
-            >
-              {readFilter === "read" ? `${readChats} ya leídos` : `${totalUnread} sin leer`}
-            </button>
             <span className="hidden sm:inline text-xs bg-white text-[#667781] px-2 py-1 rounded-full">
               {conversations.filter((c) => c.status === "ai_active").length} IA
             </span>
@@ -745,6 +726,32 @@ export function DashboardWorkspace({ panel = "chat" }: { panel?: "chat" | "profi
               onChange={(e) => setSearchQuery(e.target.value)}
               className="bg-transparent text-sm text-[#111b21] placeholder-[#667781] focus:outline-none w-full"
             />
+          </div>
+          <div className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-[#f0f2f5] p-1">
+            {(
+              [
+                ["all", "Todos"],
+                ["unread", `${unreadChats} sin leer`],
+                ["read", `${readChats} ya leídos`],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setReadFilter(value)}
+                className={`rounded-md px-1 py-1.5 text-[11px] font-semibold leading-tight ${
+                  readFilter === value
+                    ? value === "unread"
+                      ? "bg-[#25d366] text-white"
+                      : value === "read"
+                        ? "bg-[#111b21] text-white"
+                        : "bg-white text-[#111b21] shadow-sm"
+                    : "text-[#667781]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 
