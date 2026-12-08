@@ -19,6 +19,12 @@ import type { Conversation, Message, ConversationStatus } from "@/types";
 
 type ConvWithPreview = Conversation & { lastMessage: string };
 
+function customerWhatsAppUrl(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const normalized = digits.length === 10 ? `52${digits}` : digits;
+  return `https://wa.me/${normalized}`;
+}
+
 const STATUS_LABEL: Record<ConversationStatus, string> = {
   ai_active: "IA Activa",
   paused: "Pausado",
@@ -146,6 +152,7 @@ export function DashboardWorkspace({ panel = "chat" }: { panel?: "chat" | "profi
   const [sendingMsg, setSendingMsg] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [onlyNeedsAdvisor, setOnlyNeedsAdvisor] = useState(false);
+  const [readFilter, setReadFilter] = useState<"all" | "unread" | "read">("all");
   const [advisorColumnMissing, setAdvisorColumnMissing] = useState(false);
   const [inAppAlert, setInAppAlert] = useState<{
     title: string;
@@ -158,6 +165,7 @@ export function DashboardWorkspace({ panel = "chat" }: { panel?: "chat" | "profi
 
   const selectedConv = conversations.find((c) => c.id === selectedId) ?? null;
   const totalUnread = conversations.reduce((sum, c) => sum + (c.unread_count ?? 0), 0);
+  const readChats = conversations.filter((c) => (c.unread_count ?? 0) === 0).length;
   const needsAdvisorCount = conversations.filter((c) => c.needs_advisor).length;
   const loadingMsgs = Boolean(selectedId) && loadedMsgConvId !== selectedId;
 
@@ -592,6 +600,8 @@ export function DashboardWorkspace({ panel = "chat" }: { panel?: "chat" | "profi
   const filteredConvs = conversations
     .filter((c) => {
       if (onlyNeedsAdvisor && !c.needs_advisor) return false;
+      if (readFilter === "unread" && (c.unread_count ?? 0) === 0) return false;
+      if (readFilter === "read" && (c.unread_count ?? 0) > 0) return false;
       if (!searchQuery) return true;
       const q = searchQuery.toLowerCase();
       return c.customer_name?.toLowerCase().includes(q) || c.customer_phone.includes(q);
@@ -672,11 +682,26 @@ export function DashboardWorkspace({ panel = "chat" }: { panel?: "chat" | "profi
             </div>
           </Link>
           <div className="flex items-center gap-1 text-[#667781] shrink-0">
-            {totalUnread > 0 && (
-              <span className="text-[10px] sm:text-xs bg-[#25d366] text-white px-1.5 sm:px-2 py-1 rounded-full font-semibold">
-                {totalUnread} sin leer
-              </span>
-            )}
+            <button
+              type="button"
+              onClick={() =>
+                setReadFilter((current) =>
+                  current === "all" ? "unread" : current === "unread" ? "read" : "all"
+                )
+              }
+              className={`text-[10px] sm:text-xs px-1.5 sm:px-2 py-1 rounded-full font-semibold ${
+                readFilter === "read"
+                  ? "bg-[#111b21] text-white"
+                  : readFilter === "unread"
+                    ? "bg-[#128c7e] text-white"
+                    : totalUnread > 0
+                      ? "bg-[#25d366] text-white"
+                      : "bg-white text-[#667781]"
+              }`}
+              title="Cambia entre todos, sin leer y ya leídos"
+            >
+              {readFilter === "read" ? `${readChats} ya leídos` : `${totalUnread} sin leer`}
+            </button>
             <span className="hidden sm:inline text-xs bg-white text-[#667781] px-2 py-1 rounded-full">
               {conversations.filter((c) => c.status === "ai_active").length} IA
             </span>
@@ -730,7 +755,13 @@ export function DashboardWorkspace({ panel = "chat" }: { panel?: "chat" | "profi
             </div>
           ) : filteredConvs.length === 0 ? (
             <div className="text-center py-12 px-4">
-              <p className="text-[#667781] text-sm">Sin conversaciones</p>
+              <p className="text-[#667781] text-sm">
+                {readFilter === "unread"
+                  ? "No hay mensajes sin leer"
+                  : readFilter === "read"
+                    ? "No hay chats ya leídos"
+                    : "Sin conversaciones"}
+              </p>
             </div>
           ) : (
             filteredConvs.map((conv) => {
@@ -830,7 +861,15 @@ export function DashboardWorkspace({ panel = "chat" }: { panel?: "chat" | "profi
                   <p className="text-[#111b21] text-sm font-medium leading-tight truncate">
                     {selectedConv.customer_name ?? "Cliente"}
                   </p>
-                  <p className="text-[#667781] text-xs truncate">{selectedConv.customer_phone}</p>
+                  <a
+                    href={customerWhatsAppUrl(selectedConv.customer_phone)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#027eb5] text-xs truncate underline"
+                    title="Abrir el WhatsApp de este cliente"
+                  >
+                    {selectedConv.customer_phone}
+                  </a>
                 </div>
               </div>
 
