@@ -86,9 +86,15 @@ export function parseChosenSlot(text: string, now = new Date()): ChosenSlot | nu
   const night = /\b(en|por) la noche\b/.test(folded);
   const noonPhrase = /\bmedio\s*dia\b/.test(folded) || /\b(?:12|doce)\s+del\s+dia\b/.test(folded);
   const ampmMatch = folded.match(/\b(?:a las )?(\d{1,2})(?::(\d{2}))?\s*(a\.?\s*m\.?|p\.?\s*m\.?|am|pm)\b/);
-  const hourMatch = folded.match(
+  const hourMatchRaw = folded.match(
     /\b(?:a las|las) (una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|\d{1,2})(?::(\d{2}))?(?: y (?:media|treinta))?\b/
   );
+  const hourAfter = hourMatchRaw
+    ? folded.slice((hourMatchRaw.index ?? 0) + hourMatchRaw[0].length).trim()
+    : "";
+  const hourMatch = /^(opciones|opcion|propiedades|propiedad|terrenos|terreno|casas|casa|lotes|lote|fotos|foto|ubicaciones|ubicacion|precios|precio|mapas|mapa)\b/.test(hourAfter)
+    ? null
+    : hourMatchRaw;
   const clockCount = folded.match(/\b(\d{1,2})(?::\d{2})?\s*(a\.?\s*m\.?|p\.?\s*m\.?|am|pm)\b/g)?.length ?? 0;
   const periods = [morning, afternoon, night].filter(Boolean).length;
   const offersChoice = /\bo\b/.test(folded) && (periods > 1 || clockCount > 1 || ((Boolean(hourMatch) || noonPhrase) && periods >= 1));
@@ -191,10 +197,9 @@ export async function recordConfirmedCall(
     advisorName: string;
   }
 ) {
-  const fromCustomer = parseChosenSlot(input.customerText);
-  const fromAssistant = parseChosenSlot(input.assistantText);
-  const assistantAsks = /\?\s*$/.test(input.assistantText.trim());
-  const slot = fromCustomer ?? (!assistantAsks ? fromAssistant : null);
+  const foldedCustomer = fold(input.customerText);
+  const postpones = /\b(despues|ya te diria|te aviso|lo pienso|lo voy a pensar|con mi esposo|con mi esposa|cuando pueda|otro dia|mas adelante)\b/.test(foldedCustomer);
+  const slot = postpones ? null : parseChosenSlot(input.customerText);
   if (!slot) return false;
   if (await hourIsTaken(supabase, slot.scheduledAt, input.conversationId)) return false;
 
