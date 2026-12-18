@@ -46,6 +46,13 @@ export async function POST(request: NextRequest) {
 
           const customerName =
             change.value.contacts?.[0]?.profile?.name ?? "Cliente";
+          const referralText = [
+            message.referral?.headline,
+            message.referral?.body,
+            message.referral?.source_url,
+          ]
+            .filter((part) => part?.trim())
+            .join("\n");
 
           await qstash.publishJSON({
             url: `${process.env.NEXT_PUBLIC_APP_URL}/api/whatsapp/process`,
@@ -53,6 +60,7 @@ export async function POST(request: NextRequest) {
               message,
               customerName,
               phoneNumberId: change.value.metadata.phone_number_id,
+              ...(referralText ? { referralText } : {}),
             },
           });
         }

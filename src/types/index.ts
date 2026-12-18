@@ -17,6 +17,13 @@ export interface WhatsAppMessage {
   type: WhatsAppMessageType;
   text?: { body: string };
   image?: { id: string; mime_type: string; caption?: string };
+  referral?: {
+    source_url?: string;
+    source_id?: string;
+    source_type?: string;
+    headline?: string;
+    body?: string;
+  };
 }
 
 export interface WhatsAppWebhookPayload {

@@ -9,17 +9,12 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { buildSystemPrompt } from "@/lib/ai/prompts/system";
 import { buildAIMessageHistory } from "@/lib/ai/conversation";
 import {
-  customerWantsCroquis,
-  customerWantsDevelopmentPhotos,
-  customerWantsLocation,
-  customerWantsPhotos,
-  findLotsForPhotos,
-  firstPhotoUrl,
-  formatLotsParaIA,
-  lotDisplayName,
-  ZENIT_MAPS_URL,
-} from "@/lib/lots/catalog";
-import { developmentPhotos, officialPlanoUrl } from "@/lib/lots/media";
+  customerWantsLandLocation,
+  customerWantsLandPhotos,
+  MAX_PHOTOS_PER_REPLY,
+  photosDidNotArrive,
+  resolveLand,
+} from "@/lib/lots/lands";
 import { sendImageMessage, sendTextMessage } from "@/lib/whatsapp/client";
 import {
   ADVISOR_FALLBACK_REASON,
@@ -28,7 +23,6 @@ import {
 import { sendTeamPush } from "@/lib/push/send";
 import { recordConfirmedCall, takenHourKeys } from "@/lib/crm/schedule-call";
 import { callSlotOffer } from "@/lib/ai/office-hours";
-import type { Lot } from "@/types";
 
 const REPLY_DELAY_SECONDS = 6;
 
@@ -37,6 +31,7 @@ interface IngestPayload {
   message: { id: string; from: string; text: { body: string } };
   customerName: string;
   phoneNumberId: string;
+  referralText?: string;
 }
 
 interface ReplyPayload {
@@ -46,6 +41,7 @@ interface ReplyPayload {
   replyForMessageId: string;
   customerPhone: string;
   customerName: string;
+  referralText?: string;
 }
 
 type ProcessPayload = IngestPayload | ReplyPayload;
@@ -293,21 +289,13 @@ async function replyToCustomer(supabase: ServiceClient, payload: ReplyPayload) {
   }
 
   const historyText = prior.map((row) => row.content).join("\n");
-  const { data: lotsData, error: lotsError } = await supabase
-    .from("lots")
-    .select("*")
-    .order("zone", { ascending: true })
-    .order("code", { ascending: true });
-
-  if (lotsError) console.error("Error fetching lots:", lotsError);
-
-  const lots = (lotsData ?? []) as Lot[];
+  const land = resolveLand(customerText, historyText, payload.referralText ?? "");
   const result = await generateText({
     model: anthropic("claude-haiku-4-5"),
     system: buildSystemPrompt(
-      formatLotsParaIA(lots),
       conversation.customer_name || payload.customerName,
-      callSlotOffer(new Date(), await takenHourKeys(supabase, conversation.id))
+      callSlotOffer(new Date(), await takenHourKeys(supabase, conversation.id)),
+      land?.label ?? null
     ),
     messages: buildAIMessageHistory(prior, customerText),
   });
@@ -350,14 +338,12 @@ async function replyToCustomer(supabase: ServiceClient, payload: ReplyPayload) {
     });
   }
 
-  const wantsAttachment =
-    customerWantsDevelopmentPhotos(customerText) ||
-    customerWantsCroquis(customerText) ||
-    customerWantsLocation(customerText);
-  const split = wantsAttachment ? splitMediaFollowUp(aiResponse) : { lead: aiResponse, followUp: null };
+  const wantsPhotos = customerWantsLandPhotos(customerText);
+  const wantsLocation = customerWantsLandLocation(customerText);
+  const split = wantsPhotos || wantsLocation ? splitMediaFollowUp(aiResponse) : { lead: aiResponse, followUp: null };
   let outbound = split.lead;
-  if (customerWantsLocation(customerText) && !/google\.com\/maps|maps\.app\.goo\.gl/i.test(outbound)) {
-    outbound = `${outbound}\n\n${ZENIT_MAPS_URL}`;
+  if (wantsLocation && land?.mapsUrl && !outbound.includes(land.mapsUrl)) {
+    outbound = `${outbound}\n\n${land.mapsUrl}`;
   }
 
   const claimId = replyClaimId(payload.replyForMessageId);
@@ -395,65 +381,29 @@ async function replyToCustomer(supabase: ServiceClient, payload: ReplyPayload) {
     .update({ last_message_at: new Date().toISOString() })
     .eq("id", conversation.id);
 
-  if (customerWantsDevelopmentPhotos(customerText)) {
-    for (const photo of developmentPhotos()) {
+  if (wantsPhotos && land?.photoUrls.length) {
+    const { data: sentRows } = await supabase
+      .from("messages")
+      .select("media_url")
+      .eq("conversation_id", conversation.id)
+      .not("media_url", "is", null)
+      .gte("created_at", new Date(Date.now() - 30 * 60 * 1000).toISOString());
+    const alreadySent = new Set((sentRows ?? []).map((row) => row.media_url).filter(Boolean));
+    const resend = photosDidNotArrive(customerText);
+    for (const imageUrl of land.photoUrls.slice(0, MAX_PHOTOS_PER_REPLY)) {
+      if (!resend && alreadySent.has(imageUrl)) continue;
       try {
-        await sendImageMessage({ to: payload.customerPhone, imageUrl: photo.url });
+        await sendImageMessage({ to: payload.customerPhone, imageUrl });
         await supabase.from("messages").insert({
           conversation_id: conversation.id,
           role: "assistant",
           sender: "ai",
           content: "Foto",
-          media_url: photo.url,
+          media_url: imageUrl,
         });
       } catch (error) {
-        console.error("Error sending development photo:", photo.url, error);
+        console.error("Error sending land photo:", land.code, imageUrl, error);
       }
-    }
-  }
-
-  if (customerWantsCroquis(customerText)) {
-    try {
-      await sendImageMessage({ to: payload.customerPhone, imageUrl: officialPlanoUrl() });
-      await supabase.from("messages").insert({
-        conversation_id: conversation.id,
-        role: "assistant",
-        sender: "ai",
-        content: "Plano",
-        media_url: officialPlanoUrl(),
-      });
-    } catch (error) {
-      console.error("Error sending croquis:", error);
-    }
-  }
-
-  const lotsToPhoto =
-    customerWantsPhotos(customerText) && !customerWantsDevelopmentPhotos(customerText)
-      ? findLotsForPhotos(customerText, aiResponse, historyText, lots, 2)
-      : [];
-
-  for (const lot of lotsToPhoto) {
-    const imageUrl = firstPhotoUrl(lot);
-    if (!imageUrl) continue;
-    const caption = [
-      lotDisplayName(lot),
-      `Código ${lot.code} · ${lot.zone} · ${lot.area_m2} m²`,
-      lot.maps_url,
-    ]
-      .filter(Boolean)
-      .join("\n");
-
-    try {
-      await sendImageMessage({ to: payload.customerPhone, imageUrl, caption });
-      await supabase.from("messages").insert({
-        conversation_id: conversation.id,
-        role: "assistant",
-        sender: "ai",
-        content: caption,
-        media_url: imageUrl,
-      });
-    } catch (error) {
-      console.error("Error sending lot image:", lot.code, error);
     }
   }
 
@@ -554,6 +504,7 @@ async function ingestCustomerMessage(supabase: ServiceClient, payload: IngestPay
       replyForMessageId: message.id,
       customerPhone: message.from,
       customerName: conversation.customer_name || customerName || "Cliente",
+      ...(payload.referralText ? { referralText: payload.referralText } : {}),
     });
   } catch (error) {
     console.error("Error scheduling batched reply:", error);
