@@ -22,6 +22,8 @@ import {
   type AdvisorNeedReason,
 } from "@/lib/ai/needs-advisor";
 import { sendTeamPush } from "@/lib/push/send";
+import { recordConfirmedCall, takenHourKeys } from "@/lib/crm/schedule-call";
+import { callSlotOffer } from "@/lib/ai/office-hours";
 
 const REPLY_DELAY_SECONDS = 6;
 
@@ -293,7 +295,8 @@ async function replyToCustomer(supabase: ServiceClient, payload: ReplyPayload) {
     model: anthropic("claude-haiku-4-5"),
     system: buildSystemPrompt(
       conversation.customer_name || payload.customerName,
-      land?.label ?? null
+      land?.label ?? null,
+      callSlotOffer(new Date(), await takenHourKeys(supabase, conversation.id))
     ),
     messages: buildAIMessageHistory(prior, customerText),
   });
@@ -313,7 +316,16 @@ async function replyToCustomer(supabase: ServiceClient, payload: ReplyPayload) {
     await markNeedsAdvisor(supabase, conversation.id, ADVISOR_FALLBACK_REASON);
   }
 
-  const advisorNeed = detectAdvisorNeed(customerText);
+  const callConfirmed = await recordConfirmedCall(supabase, {
+    business: "zenit",
+    conversationId: conversation.id,
+    customerName: conversation.customer_name || payload.customerName || null,
+    customerPhone: conversation.customer_phone,
+    customerText,
+    assistantText: aiResponse,
+    advisorName: "Lic. Andrea",
+  });
+  const advisorNeed = callConfirmed ? "Quiere llamada o visita" : detectAdvisorNeed(customerText);
 
   if (advisorNeed && !conversation.needs_advisor && !usedFallback) {
     await markNeedsAdvisor(supabase, conversation.id, advisorNeed);

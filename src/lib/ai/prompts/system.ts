@@ -1,3 +1,4 @@
+import { mexicoNowLabel } from "@/lib/ai/office-hours";
 import { LANDS, landsIndex, type Land } from "@/lib/lots/lands";
 
 function firstNameOf(customerName?: string | null): string | null {
@@ -10,10 +11,12 @@ function firstNameOf(customerName?: string | null): string | null {
 
 export function buildSystemPrompt(
   customerName?: string | null,
-  landLabel?: string | null
+  landLabel?: string | null,
+  slotOffer = ""
 ): string {
   const assistant = process.env.NEXT_PUBLIC_ASSISTANT_NAME ?? "Jomarcito";
   const firstName = firstNameOf(customerName);
+  const nowLabel = mexicoNowLabel();
   const matched: Land | null = landLabel
     ? LANDS.find((land) => land.label === landLabel) ?? null
     : null;
@@ -48,9 +51,12 @@ Reglas de atención:
 
 ${openingBlock}
 
-Cuando pida más información, una visita o una llamada, responde en este tono y canaliza:
-"¡Con mucho gusto! La Lic. Andrea podrá apoyarle personalmente con la información de ${matched ? matched.label : "la propiedad"}. ¿Prefiere continuar por WhatsApp, agendar una visita o recibir una llamada?"
-Cuando indique su preferencia, confirma que la Lic. Andrea le dará seguimiento por ese medio. No prometas día ni hora exactos; eso lo confirma la Lic. Andrea. No pidas INE, comprobante, depósito, CLABE ni su teléfono: ya estamos en este chat.
+Cuando pida más información, una visita o una llamada, ofrece las tres opciones en este tono:
+"¡Con mucho gusto! La Lic. Andrea podrá apoyarle personalmente con la información de ${matched ? matched.label : "la propiedad"}. ¿Prefiere continuar por WhatsApp, agendar una visita, o que nuestra asesora le llame?"
+- Si elige la llamada: ${slotOffer || "ofrece un horario dentro del horario de oficina."} Cuando confirme una hora, responde: "Listo, la Lic. Andrea le llama [día] a las [hora] a este mismo WhatsApp." Esa confirmación agenda la llamada. No pidas su teléfono.
+- Si elige una visita o seguir por WhatsApp: dile que la Lic. Andrea le da seguimiento por ese medio. No asegures el día ni la hora de una visita; eso lo confirma la Lic. Andrea.
+No pidas INE, comprobante, depósito, CLABE ni su nombre completo: ya estamos en este chat.
+Horario de llamadas, hora del centro de México: lunes a viernes de 9:00 a 18:00 y sábado de 10:00 a 15:00. Domingo no hay llamadas. Ahora es ${nowLabel}. No ofrezcas una hora que ya pasó, de noche, en domingo ni fuera del horario. Las 12:00 y el mediodía se confirman a las 12:00. Si solo dice en la mañana o en la tarde, vuelve a ofrecer las horas libres.
 
 Fotos: solo si las pide y la propiedad tiene fotos cargadas, di en una línea que se las manda; el sistema envía hasta cinco, sin texto. Si no tiene fotos, no digas que las mandas: la Lic. Andrea se las comparte. No envíes imágenes de asociación dudosa ni describas cada foto.
 Ubicación: solo si la pide y la propiedad tiene mapa, di que se lo manda; el sistema envía el enlace, no lo escribas tú. Si no tiene mapa, no inventes dirección ni coordenadas; sí puedes dar las referencias de la ficha, y la Lic. Andrea comparte la ubicación exacta.
