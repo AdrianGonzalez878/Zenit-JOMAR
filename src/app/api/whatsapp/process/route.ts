@@ -18,11 +18,10 @@ import {
 import { sendImageMessage, sendTextMessage } from "@/lib/whatsapp/client";
 import {
   ADVISOR_FALLBACK_REASON,
+  detectAdvisorNeed,
   type AdvisorNeedReason,
 } from "@/lib/ai/needs-advisor";
 import { sendTeamPush } from "@/lib/push/send";
-import { recordConfirmedCall, takenHourKeys } from "@/lib/crm/schedule-call";
-import { callSlotOffer } from "@/lib/ai/office-hours";
 
 const REPLY_DELAY_SECONDS = 6;
 
@@ -294,7 +293,6 @@ async function replyToCustomer(supabase: ServiceClient, payload: ReplyPayload) {
     model: anthropic("claude-haiku-4-5"),
     system: buildSystemPrompt(
       conversation.customer_name || payload.customerName,
-      callSlotOffer(new Date(), await takenHourKeys(supabase, conversation.id)),
       land?.label ?? null
     ),
     messages: buildAIMessageHistory(prior, customerText),
@@ -315,26 +313,18 @@ async function replyToCustomer(supabase: ServiceClient, payload: ReplyPayload) {
     await markNeedsAdvisor(supabase, conversation.id, ADVISOR_FALLBACK_REASON);
   }
 
-  const callConfirmed = await recordConfirmedCall(supabase, {
-    business: "zenit",
-    conversationId: conversation.id,
-    customerName: conversation.customer_name || payload.customerName || null,
-    customerPhone: conversation.customer_phone,
-    customerText,
-    assistantText: aiResponse,
-    advisorName: "Asesor JOMAR",
-  });
+  const advisorNeed = detectAdvisorNeed(customerText);
 
-  if (callConfirmed && !conversation.needs_advisor && !usedFallback) {
-    await markNeedsAdvisor(supabase, conversation.id, "Quiere llamada o visita");
+  if (advisorNeed && !conversation.needs_advisor && !usedFallback) {
+    await markNeedsAdvisor(supabase, conversation.id, advisorNeed);
   }
 
-  if (usedFallback || callConfirmed) {
+  if (usedFallback || advisorNeed) {
     await notifyTeamOfIncoming({
       conversationId: conversation.id,
       customerName: conversation.customer_name || payload.customerName || conversation.customer_phone,
       content: customerText,
-      advisorReason: usedFallback ? ADVISOR_FALLBACK_REASON : "Quiere llamada o visita",
+      advisorReason: usedFallback ? ADVISOR_FALLBACK_REASON : advisorNeed,
     });
   }
 

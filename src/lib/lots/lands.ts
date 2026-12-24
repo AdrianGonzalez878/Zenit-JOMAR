@@ -1,9 +1,10 @@
-export type LandCode = "DONAJI" | "TLALIXTAC" | "ZIMATLAN";
-
 export type Land = {
-  code: LandCode;
+  code: string;
   label: string;
+  priceLabel: string;
   aliases: string[];
+  facts: string;
+  suggested: string;
   photoUrls: string[];
   mapsUrl: string | null;
 };
@@ -12,16 +13,26 @@ export const MAX_PHOTOS_PER_REPLY = 5;
 
 export const LANDS: Land[] = [
   {
-    code: "DONAJI",
-    label: "Donají",
-    aliases: ["donaji", "donají"],
+    code: "ZIMATLAN",
+    label: "Zimatlán de Álvarez",
+    priceLabel: "$480,000 MXN",
+    aliases: ["zimatlan", "zimatlán", "simatlan", "simatlán", "zimatlan de alvarez", "zimatlán de álvarez"],
+    facts:
+      "Terreno de 210 m². Propiedad privada. En Zimatlán de Álvarez, Oaxaca, aproximadamente a 6 cuadras del Palacio Municipal, a una cuadra de AutoZone y a unos 100 m de la carretera federal a Puerto Escondido. Posible proyecto habitacional, sujeto a autorizaciones y factibilidad de servicios. Los servicios no están descritos en la ficha: no afirmes que hay o que faltan servicios; la asesora lo confirma. No afirmes que la documentación o la libertad de gravamen están comprobadas.",
+    suggested:
+      "Gracias por su interés en el terreno de Zimatlán de Álvarez. Cuenta con 210 m², es propiedad privada y está aproximadamente a 6 cuadras del Palacio Municipal, a una cuadra de AutoZone y a 100 m de la carretera federal a Puerto Escondido. Su precio es de $480,000 MXN.",
     photoUrls: [],
     mapsUrl: null,
   },
   {
     code: "TLALIXTAC",
-    label: "Tlalixtac",
-    aliases: ["tlalixtac", "tlalistac", "talistac", "tlalixtac de cabrera"],
+    label: "Tlalixtac de Cabrera",
+    priceLabel: "$1,620,000 MXN",
+    aliases: ["tlalixtac", "tlalixcac", "tlalistac", "talistac", "tlalixtac de cabrera"],
+    facts:
+      "Terreno de 600 m² (15 m de frente por 40 m de fondo). Propiedad privada. En Tlalixtac de Cabrera, aproximadamente a 3 minutos de la iglesia, el municipio y el mercado; cerca de Ciudad Administrativa, Macroplaza y Huayápam. Luz y drenaje disponibles para contratar. Precio equivalente a $2,700 por m². No afirmes que existe un pozo; su permiso y costo los confirma la asesora.",
+    suggested:
+      "El terreno de Tlalixtac de Cabrera tiene 600 m² (15 × 40 m) y está aproximadamente a 3 minutos del centro de la localidad. Es propiedad privada, con luz y drenaje para contratar. Lo mejor es el precio por metro cuadrado: tan solo $2,700. Una inversión de $1,620,000 MXN.",
     photoUrls: [
       "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/5148e593-3578-4b3f-8f3f-c7228721e24a.jpg",
       "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/7df98eac-3e95-4d64-aab6-26a8f377a6b1.jpg",
@@ -31,9 +42,50 @@ export const LANDS: Land[] = [
     mapsUrl: "https://maps.app.goo.gl/T8g8UnW2iGbTGREo7",
   },
   {
-    code: "ZIMATLAN",
-    label: "Zimatlán",
-    aliases: ["zimatlan", "zimatlán", "simatlan", "simatlán", "zimatlan de alvarez", "zimatlán de álvarez"],
+    code: "DONAJI",
+    label: "Donají",
+    priceLabel: "$1,900,000 MXN",
+    aliases: ["donaji", "donají", "terreno con vistas"],
+    facts:
+      "Terreno de 299.84 m², medidas reportadas 19.90 × 15.06 m. En Donají, Oaxaca, con vistas panorámicas y ligera pendiente. Régimen ejidal; uso potencial residencial sujeto a autorizaciones y a las condiciones del régimen. Energía eléctrica disponible para conectar. No ofrezcas certeza jurídica ni escrituración; el deslince, el agua, el drenaje y las condiciones de adquisición los confirma la asesora.",
+    suggested:
+      "El terreno de Donají cuenta con 299.84 m², ligera pendiente y vistas panorámicas. Tiene régimen ejidal y energía eléctrica disponible para conectar. Su precio es de $1,900,000 MXN. Nuestra asesora puede explicarle las condiciones de adquisición.",
+    photoUrls: [],
+    mapsUrl: null,
+  },
+  {
+    code: "ATZOMPA",
+    label: "Santa María Atzompa",
+    priceLabel: "desde $980,000 MXN",
+    aliases: ["atzompa", "santa maria atzompa", "santa maría atzompa"],
+    facts:
+      "Terreno totalmente plano de 400 m² (20 × 20 m). Propiedad privada. A un costado del Fraccionamiento Santa María Atzompa, a una calle del camino a San Lorenzo. Energía eléctrica disponible en la zona; no afirmes que está conectada. El importe del lote lo confirma la asesora (la planeación lo reporta desde $980,000 MXN). No afirmes agua, drenaje ni conexión eléctrica.",
+    suggested:
+      "En Santa María Atzompa tenemos un terreno plano de 400 m² (20 × 20 m), junto al fraccionamiento y a una calle del camino a San Lorenzo. Es propiedad privada, con energía eléctrica disponible en la zona. Una oportunidad desde $980,000 MXN; nuestra asesora le confirma el importe del lote.",
+    photoUrls: [],
+    mapsUrl: null,
+  },
+  {
+    code: "BUENOS_AIRES",
+    label: "colonia Buenos Aires, Xoxocotlán",
+    priceLabel: "$1,050,000 MXN",
+    aliases: ["buenos aires", "colonia buenos aires", "xoxocotlan", "xoxocotlán"],
+    facts:
+      "Terreno plano de 412 m² (frente y fondo por confirmar). Propiedad privada. En la colonia Buenos Aires, Santa Cruz Xoxocotlán, a unos metros de la calle Alfonso Caso, camino a la Guardia Nacional. Servicios disponibles para contratar según ficha; cuáles y en qué condiciones lo confirma la asesora. No afirmes que el terreno está limpio ni que tiene servicios instalados.",
+    suggested:
+      "El terreno de la colonia Buenos Aires, Xoxocotlán, tiene 412 m² y está a unos metros de la calle Alfonso Caso, camino a la Guardia Nacional. Es un terreno plano con régimen de propiedad privada. Su precio es de $1,050,000 MXN. Nuestra asesora puede explicarle los servicios y condiciones.",
+    photoUrls: [],
+    mapsUrl: null,
+  },
+  {
+    code: "IXTALTEPEC",
+    label: "Santiago Ixtaltepec",
+    priceLabel: "$1,300,000 MXN",
+    aliases: ["santiago ixtaltepec", "ixtaltepec"],
+    facts:
+      "Terreno de 500 m² (20 × 25 m). En la entrada principal de Santiago Ixtaltepec, aproximadamente a 500 m de la carretera federal; el catálogo reporta unos 25 minutos del centro de Oaxaca. La ficha reporta propiedad con carácter definitivo; la documentación exacta la confirma la asesora. Agua potable y energía eléctrica según ficha.",
+    suggested:
+      "El terreno de Santiago Ixtaltepec tiene 500 m² (20 × 25 m) y está en la entrada principal, a unos 500 m de la carretera federal. Cuenta con agua potable y energía eléctrica. Su precio es de $1,300,000 MXN. Una opción amplia para su proyecto.",
     photoUrls: [],
     mapsUrl: null,
   },
@@ -58,6 +110,10 @@ export function lastMentionedLand(text: string): Land | null {
 
 export function resolveLand(current: string, history: string, referral = ""): Land | null {
   return lastMentionedLand(`${referral}\n${current}`) ?? lastMentionedLand(history);
+}
+
+export function landsIndex(): string {
+  return LANDS.map((land) => `${land.label} (${land.priceLabel})`).join("; ");
 }
 
 const PHOTO_WORDS =
