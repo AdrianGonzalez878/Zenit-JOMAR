@@ -37,10 +37,11 @@ export const LANDS: Land[] = [
     suggested:
       "El terreno de Tlalixtac de Cabrera tiene 600 m² (15 × 40 m) y está aproximadamente a 3 minutos del centro de la localidad. Es propiedad privada, con luz y drenaje para contratar. Lo mejor es el precio por metro cuadrado: tan solo $2,700. Una inversión de $1,620,000 MXN.",
     photoUrls: [
-      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/5148e593-3578-4b3f-8f3f-c7228721e24a.jpg",
-      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/7df98eac-3e95-4d64-aab6-26a8f377a6b1.jpg",
-      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/dcff8f17-9098-4bc8-bc50-cf4d58e8c78c.jpg",
-      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/f982d436-4912-4020-84b3-2e9fe2cd278a.jpg",
+      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/59411bfe-9160-48d0-8256-a1fb053c292a.jpg",
+      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/4f31d373-2db3-4a0e-ab37-5ea83a172f72.jpg",
+      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/9aa5402c-83bd-4b63-9665-cea54e449d20.jpg",
+      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/a16e2030-d716-469f-b8c5-900b686a8438.jpg",
+      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/b15bf4e5-3773-471b-b480-a1f91e7db44a.jpg",
     ],
     mapsUrl: "https://maps.app.goo.gl/T8g8UnW2iGbTGREo7",
   },
