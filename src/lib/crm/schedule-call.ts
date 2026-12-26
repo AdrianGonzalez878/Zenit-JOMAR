@@ -223,7 +223,7 @@ export async function recordConfirmedCall(
     scheduled_at: slot.scheduledAt.toISOString(),
     advisor_name: input.advisorName,
     status: "pendiente",
-    notes: "Confirmada por WhatsApp",
+    notes: "Solicitud de llamada por WhatsApp (horario por confirmar con el asesor)",
   };
 
   if (existing?.id) {

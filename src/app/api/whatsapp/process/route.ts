@@ -22,8 +22,7 @@ import {
   type AdvisorNeedReason,
 } from "@/lib/ai/needs-advisor";
 import { sendTeamPush } from "@/lib/push/send";
-import { recordConfirmedCall, takenHourKeys } from "@/lib/crm/schedule-call";
-import { callSlotOffer } from "@/lib/ai/office-hours";
+import { recordConfirmedCall } from "@/lib/crm/schedule-call";
 
 const REPLY_DELAY_SECONDS = 6;
 
@@ -295,8 +294,7 @@ async function replyToCustomer(supabase: ServiceClient, payload: ReplyPayload) {
     model: anthropic("claude-haiku-4-5"),
     system: buildSystemPrompt(
       conversation.customer_name || payload.customerName,
-      land?.label ?? null,
-      callSlotOffer(new Date(), await takenHourKeys(supabase, conversation.id))
+      land?.label ?? null
     ),
     messages: buildAIMessageHistory(prior, customerText),
   });
@@ -323,7 +321,7 @@ async function replyToCustomer(supabase: ServiceClient, payload: ReplyPayload) {
     customerPhone: conversation.customer_phone,
     customerText,
     assistantText: aiResponse,
-    advisorName: "Lic. Andrea",
+    advisorName: "Por asignar",
   });
   const advisorNeed = callConfirmed ? "Quiere llamada o visita" : detectAdvisorNeed(customerText);
 
