@@ -54,7 +54,12 @@ export const LANDS: Land[] = [
       "Terreno de 299.84 m², medidas reportadas 19.90 × 15.06 m. En Donají, Oaxaca, con vistas panorámicas y ligera pendiente. Régimen ejidal; uso potencial residencial sujeto a autorizaciones y a las condiciones del régimen. Energía eléctrica disponible para conectar. No ofrezcas certeza jurídica ni escrituración; el deslince, el agua, el drenaje y las condiciones de adquisición los confirma un asesor de nuestro equipo.",
     suggested:
       "El terreno de Donají cuenta con 299.84 m², ligera pendiente y vistas panorámicas. Tiene régimen ejidal y energía eléctrica disponible para conectar. Su precio es de $1,900,000 MXN. Un asesor de nuestro equipo puede explicarle las condiciones de adquisición.",
-    photoUrls: [],
+    photoUrls: [
+      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/07cd5f61-5cbe-46a0-acce-c64960e6c10d.jpg",
+      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/c85458e5-355d-4bc3-9b99-7c474afa25e1.jpg",
+      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/be944bd8-81b5-490a-a115-aabd5bf9fa9c.jpg",
+      "https://kigucpvscmduyiskyghf.supabase.co/storage/v1/object/public/property-photos/2af9363f-cb36-48c2-b5b2-cd84ac049e88.jpg",
+    ],
     mapsUrl: null,
   },
   {
