@@ -21,10 +21,14 @@ const HUMAN_PATTERNS = [
 ];
 
 const CONTACT_PATTERNS = [
-  /\b(llamenme|llamame|llamarme|me (pueden |pueden )?llamar|quiero (una )?llamada|una llamada|que me llamen)\b/,
+  /\b(llamenme|llamame|llamarme|me (pueden |pueden )?llamar|quiero (una )?llamada|una llamada|la llamada|que me llamen|recibir (una |la )?llamadas?)\b/,
   /\b(me contacten|quiero que me contacten|que me contacte(n)?)\b/,
-  /\b(visitenme|quiero (una )?visita|agendar( una)? (visita|cita|llamada)|una cita|la cita|conocer zenit)\b/,
-  /\b(cuando (puedo|pueden) (ir|visitar|conocer)|quiero conocer (el )?(desarrollo|zenit))\b/,
+  /\b(visitenme|quiero (una )?visita|agendar.{0,16}(visita|cita|llamada)|una cita|la cita|cita|una visita|la visita)\b/,
+  /\b(cuando (puedo|pueden|se puede|se piede) (ir|visitar|conocer|ver)|quiero conocer (el )?(desarrollo|zenit|terreno|lote))\b/,
+  /\b(ver|visitar|conocer) (el |la |los |las )?(terreno|lote|propiedad|predio|desarrollo)\b/,
+  /\b(ir|pasar|puedo ir|podria ir|quiero ir) a ver(lo|la)?\b/,
+  /\b(verlo|verla) (en persona|fisicamente|fisicmente|hoy|manana)\b/,
+  /\b(fisicamente|fisicmente|en persona)\b/,
   /\ba las \d{1,2}(?!\d)\b/,
   /\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b.{0,24}\b(\d{1,2}(?!\d)|manana|tarde|noche)\b/,
   /\b(hoy|manana|pasado manana)\b.{0,24}\b(tarde|noche|manana|\d{1,2}(?!\d))\b/,
@@ -36,7 +40,13 @@ const CLOSE_PATTERNS = [
   /\b(formalizar|firmar (el )?contrato|dar (el )?enganche)\b/,
 ];
 
-export function detectAdvisorNeed(text: string): AdvisorNeedReason | null {
+const FOLLOW_UP_OFFER =
+  /\b(agendar una visita|recibir una llamada|mas informacion por whatsapp|coordinar su visita|que dia y a que hora|puedo agendar)\b/;
+
+const FOLLOW_UP_CHOICE =
+  /^(si|claro|ok|okay|de acuerdo|visita|la visita|una visita|llamada|la llamada|una llamada|cita|la cita|whatsapp|por whatsapp|por este medio|verlo|verla|agendar)$/;
+
+export function detectAdvisorNeed(text: string, previousAssistant = ""): AdvisorNeedReason | null {
   const folded = fold(text.trim());
   if (!folded) return null;
   if (HUMAN_PATTERNS.some((re) => re.test(folded))) {
@@ -48,6 +58,10 @@ export function detectAdvisorNeed(text: string): AdvisorNeedReason | null {
   if (CLOSE_PATTERNS.some((re) => re.test(folded))) {
     return "Quiere apartar o avanzar la compra";
   }
+  const previous = fold(previousAssistant);
+  if (previous && FOLLOW_UP_OFFER.test(previous) && FOLLOW_UP_CHOICE.test(folded.replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim())) {
+    return "Quiere llamada o visita";
+  }
   return null;
 }
 
@@ -55,12 +69,15 @@ export const ADVISOR_FALLBACK_REASON: AdvisorNeedReason = "Jomarcito no pudo res
 export const ADVISOR_HANDOFF_REASON: AdvisorNeedReason = "Jomarcito pasó el chat a un asesor";
 
 const HANDOFF_PATTERNS = [
-  /\bun asesor te (contacta|atiende|atendera|llama|hablara|visita)/,
-  /\bte (contacta|atiende|atendera|llama|llamamos) (un asesor|en breve)/,
-  /\bun asesor se (pone|pondra) en contacto/,
-  /\b(paso|canalizo|dejo) (tus datos|tu numero|el chat) (con |a )?(un )?asesor/,
-  /\bte (paso|canalizo|agendo) (con )?(un )?asesor/,
-  /\b(queda agendada|agendamos (tu |la )?(llamada|visita)|te llamamos)\b/,
+  /\bun asesor (de nuestro equipo )?(te |le )?(contacta|atiende|atendera|llama|llamara|hablara|visita)/,
+  /\b(te|le) (contacta|atiende|atendera|llama|llamamos) (un asesor|en breve)/,
+  /\bun asesor (de nuestro equipo )?se (pone|pondra) en contacto/,
+  /\b(paso|canalizo|dejo) ((tus|sus) datos|(tu|su) numero|el chat) (con |a )?(un )?asesor/,
+  /\b(te|le) (paso|canalizo|agendo) (con )?(un )?asesor/,
+  /\b(queda agendada|agendamos (tu |su |la )?(llamada|visita)|te llamamos|le llamamos)\b/,
+  /\bpara coordinar su visita\b/,
+  /\bpara confirmar el horario\b/,
+  /\bse comunicara con usted\b/,
 ];
 
 export function detectAdvisorHandoff(aiText: string): AdvisorNeedReason | null {

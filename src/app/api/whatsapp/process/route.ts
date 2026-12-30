@@ -18,6 +18,7 @@ import {
 import { sendImageMessage, sendTextMessage } from "@/lib/whatsapp/client";
 import {
   ADVISOR_FALLBACK_REASON,
+  detectAdvisorHandoff,
   detectAdvisorNeed,
   type AdvisorNeedReason,
 } from "@/lib/ai/needs-advisor";
@@ -323,7 +324,10 @@ async function replyToCustomer(supabase: ServiceClient, payload: ReplyPayload) {
     assistantText: aiResponse,
     advisorName: "Por asignar",
   });
-  const advisorNeed = callConfirmed ? "Quiere llamada o visita" : detectAdvisorNeed(customerText);
+  const previousAssistant = [...prior].reverse().find((row) => row.role === "assistant")?.content ?? "";
+  const advisorNeed = callConfirmed
+    ? "Quiere llamada o visita"
+    : detectAdvisorNeed(customerText, previousAssistant) || detectAdvisorHandoff(aiResponse);
 
   if (advisorNeed && !conversation.needs_advisor && !usedFallback) {
     await markNeedsAdvisor(supabase, conversation.id, advisorNeed);
