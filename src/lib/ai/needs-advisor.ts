@@ -41,10 +41,10 @@ const CLOSE_PATTERNS = [
 ];
 
 const FOLLOW_UP_OFFER =
-  /\b(agendar una visita|recibir una llamada|mas informacion por whatsapp|coordinar su visita|que dia y a que hora|puedo agendar)\b/;
+  /\b(agendar una visita|recibir una llamada|mas informacion por whatsapp|coordinar su visita|que dia y a que hora|puedo agendar|podemos agendar|agendar su llamada|agendarle una llamada)\b/;
 
 const FOLLOW_UP_CHOICE =
-  /^(si|claro|ok|okay|de acuerdo|visita|la visita|una visita|llamada|la llamada|una llamada|cita|la cita|whatsapp|por whatsapp|por este medio|verlo|verla|agendar)$/;
+  /^(si|claro|ok|okay|de acuerdo|visita|la visita|una visita|llamada|la llamada|una llamada|cita|la cita|whatsapp|por whatsapp|por este medio|verlo|verla|agendar|hoy|manana)$/;
 
 export function detectAdvisorNeed(text: string, previousAssistant = ""): AdvisorNeedReason | null {
   const folded = fold(text.trim());
@@ -78,6 +78,8 @@ const HANDOFF_PATTERNS = [
   /\bpara coordinar su visita\b/,
   /\bpara confirmar el horario\b/,
   /\bse comunicara con usted\b/,
+  /\b(puedo|podemos) agendar(le| su)? (una )?(llamada|visita|cita)\b/,
+  /\bagendar (su |una )?(llamada|visita|cita)\b/,
 ];
 
 export function detectAdvisorHandoff(aiText: string): AdvisorNeedReason | null {
